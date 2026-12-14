@@ -103,6 +103,7 @@ section{padding:clamp(4rem,10vw,9rem) var(--pad)}
 .slate{margin:1.5rem 0;border-top:1px solid var(--line)}
 .slate div{display:grid;grid-template-columns:7.5rem 1fr;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
 .slate dt{color:var(--dim);font-size:.92rem}
+.slate:not(.slate--wide) dt{font-stretch:90%}
 .slate dd{margin:0;font-weight:600}
 .slate--wide div{grid-template-columns:8.5rem 1fr}
 
@@ -125,8 +126,11 @@ section{padding:clamp(4rem,10vw,9rem) var(--pad)}
 .card{flex:calc(var(--a)*100) 1 calc(var(--row)*var(--a));min-width:min(100%,13rem);text-decoration:none}
 .card[hidden]{display:none}
 .card__t{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;max-width:none;margin:.7rem 0 .4rem;font-weight:750;font-stretch:78%;font-size:1.2rem;line-height:1.15;text-wrap:balance}
-.card__m{margin:0;font-size:.9rem;line-height:1.45}
+.card__m{container-type:inline-size;margin:0;font-size:.9rem;line-height:1.45}
 .card__m div{display:flex;flex-wrap:wrap;column-gap:.35em;font-stretch:90%}
+@container (max-width:14.5rem){
+  .card__m div{font-stretch:76%}
+}
 .card__m dt{color:var(--dim)}
 .card__m dd{margin:0;font-weight:500}
 .card__time{font-size:.9rem;font-stretch:normal;font-weight:600;font-variant-numeric:tabular-nums}
