@@ -108,7 +108,7 @@ section{padding:clamp(4rem,10vw,9rem) var(--pad)}
 .xp h3{margin:0 0 .2rem;font-weight:800;font-stretch:78%;font-size:1.55rem;line-height:1.15}
 .xp__org{margin:0 0 .8rem;color:var(--dim);font-weight:600}
 .xp h3:last-of-type:not(:has(+ .xp__org)){margin-bottom:.8rem}
-.xp ul{margin:0;padding-left:1.1rem;max-width:72ch}
+.xp ul{list-style:disc;margin:0;padding-left:1.1rem;max-width:72ch}
 .xp li{margin-bottom:.4rem}
 .xp li::marker{color:var(--dim)}
 .skills{margin-top:clamp(3rem,6vw,5rem);padding-top:clamp(2.2rem,4vw,3.2rem);border-top:1px solid var(--line)}
