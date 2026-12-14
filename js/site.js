@@ -8,7 +8,6 @@
   WORK.forEach(function (w) { bySlug[w.slug] = w; });
 
   function clock(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ":" + (s < 10 ? "0" : "") + s; }
-  function two(n) { return (n < 10 ? "0" : "") + n; }
   function ratio(w) { return w.ca || (w.vertical ? 4 / 5 : 16 / 9); }
   /* where frame f sits in a strip of n frames drawn z times wider than the box */
   function fx(f, n, z) { return n * z > 1 ? (f * z + (z - 1) / 2) / (n * z - 1) * 100 : 0; }
@@ -21,9 +20,9 @@
     return rows;
   }
   function shortCredit(w) {
-    if (w.who === "W") return "Written, shot and edited by Connell";
-    if (w.who === "A") return "Shot and edited by Connell";
-    return "Edited by Connell, shot with the CTP crew";
+    if (w.who === "W") return "Written, shot and edited by " + NAME;
+    if (w.who === "A") return "Shot and edited by " + NAME;
+    return "Edited by " + NAME + ". Shot with the Crimson Tide Productions crew.";
   }
 
   /* ---------- a clip: poster + scrub frames + playhead ---------- */
@@ -109,8 +108,8 @@
   WORK.forEach(function (w) {
     var a = document.createElement("a");
     a.className = "card"; a.href = "#watch/" + w.slug; a.style.setProperty("--a", ratio(w).toFixed(4));
-    a.innerHTML = '<span class="clip"></span><p class="card__t"><span>' + w.title + '</span><span class="tc">' + clock(w.dur) + '</span></p>' +
-      '<p class="card__m">' + w.kind + ", " + w.sport.toLowerCase() + "<br>" + shortCredit(w) + "</p>";
+    a.innerHTML = '<span class="clip"></span><p class="card__t">' + w.title + '</p>' +
+      '<p class="card__m"><span class="card__time">' + clock(w.dur) + "</span>" + shortCredit(w) + "</p>";
     dressClip(a.firstChild, w); w.card = a; grid.appendChild(a);
   });
   KINDS.forEach(function (k, i) {
@@ -130,11 +129,11 @@
     current = w;
     screen.style.setProperty("--ar", w.vertical ? "4/5" : "16/9");
     theater.classList.toggle("is-vert", !!w.vertical);
-    screen.innerHTML = '<iframe title="' + w.title + '" allow="autoplay; fullscreen" allowfullscreen src="https://www-ccv.adobe.io/v1/player/ccv/' + w.id + '/embed?bgcolor=%23000000&api_key=BehancePro2View"></iframe>';
-    $("tkind").textContent = w.kind + ", " + w.sport.toLowerCase() + ", " + clock(w.dur);
+    screen.innerHTML = '<iframe title="' + w.title + '" allow="autoplay; fullscreen" allowfullscreen src="https://www-ccv.adobe.io/v1/player/ccv/' + w.id + '/embed?bgcolor=%23000000&api_key=BehancePro2View&autoplay=true"></iframe>';
     $("ttitle").textContent = w.title;
     $("tslate").innerHTML = credits(w).map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") +
-      (w.slug === "reel" ? "" : "<div><dt>Made for</dt><dd>Alabama Athletics, Crimson Tide Productions</dd></div>");
+      (w.slug === "reel" ? "" : "<div><dt>Made for</dt><dd>Alabama Athletics, Crimson Tide Productions</dd></div>") +
+      "<div><dt>Runtime</dt><dd>" + clock(w.dur) + "</dd></div>";
     $("copy").textContent = "Copy link";
     if (!theater.open) theater.showModal();
   }
@@ -155,48 +154,6 @@
   theater.addEventListener("click", function (e) { if (e.target === theater) leave(); });
   theater.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
   addEventListener("hashchange", route); route();
-
-  /* ---------- experience as an edit timeline ---------- */
-  var JOBS = [
-    { k: "ctp", track: "Alabama Athletics", bama: 1, name: "Crimson Tide Productions", role: "Creative videographer and production assistant", s: [2025, 1], e: null, when: "January 2025 to now",
-      pts: ["Shoot and edit video for Alabama Athletics, for social and the in-venue video boards.", "Shot every Alabama home football game of the 2026 season.", "Covered the Iron Bowl of soccer, the SEC and NCAA cross country championships and the NCAA indoor track and field championships.", "Traveled with baseball to Oklahoma, women's basketball to Tulane and track and field to Clemson.", "Sony FX6 and FX3 cameras. Premiere Pro and After Effects."] },
-    { k: "fb", track: "Alabama Football", bama: 1, name: "Alabama Football video operations", lab: "Video operations", role: "Filmer", s: [2024, 7], e: [2025, 1], when: "July 2024 to January 2025",
-      pts: ["Filmed team practices every day, and games at Bryant-Denny Stadium, for coaching analysis and player evaluation.", "Traveled with the team to Vanderbilt, Tennessee and the ReliaQuest Bowl."] },
-    { k: "hky", track: "Duxbury High School", name: "Varsity hockey", role: "Team filmer", s: [2022, 12], e: [2024, 12], when: "December 2022 to December 2024",
-      pts: ["Shot full seasons of game film for coaching review and player development.", "Cut a college recruiting highlight video for a varsity athlete."] },
-    { k: "free", track: "Freelance", name: "Freelance video editor", role: "Shooter and editor", s: [2020, 9], e: null, when: "September 2020 to now",
-      pts: ["Promotional video for Uptime Academy, an esports training center in Hanover, Massachusetts.", "Videography for Duxbury High School softball and track and field."] }
-  ];
-  var T0 = 2020 + 6 / 12, T1 = 2027 + 9 / 12, now = new Date(), NOW = now.getFullYear() + now.getMonth() / 12;
-  function pos(d) { return ((d ? d[0] + (d[1] - 1) / 12 : NOW) - T0) / (T1 - T0); }
-  var tl = $("tl"), jobs = $("jobs");
-  if (tl) {
-    var h = '<div class="tl__ruler"><div class="tl__lab">Year</div><div class="tl__lane">';
-    for (var y = 2021; y <= 2027; y++) h += '<span class="tl__yr" style="--s:' + pos([y, 1]).toFixed(4) + '">' + y + "</span>";
-    h += "</div></div>";
-    // a clip too short to hold its own name gets the name set beside it
-    function outside(tag, attrs, text, s, e, cls) {
-      return "<" + tag + ' class="tl__out' + (cls ? " " + cls : "") + '" ' + attrs + ' style="--e:' + e.toFixed(4) + '"><span>' + text + '</span><i class="tl__blk" style="width:' + ((e - s) / e * 100).toFixed(2) + '%"></i></' + tag + ">";
-    }
-    h += '<div class="tl__track"><div class="tl__lab">Summer 2027</div><div class="tl__lane">' + outside("a", 'href="#contact"', "Open for an internship", pos([2027, 5]), pos([2027, 9]), "tl__out--open") + "</div></div>";
-    JOBS.forEach(function (j) {
-      var s = pos(j.s), e = pos(j.e);
-      h += '<div class="tl__track"><div class="tl__lab">' + j.track + '</div><div class="tl__lane">' +
-        (j.lab ? outside("button", 'type="button" data-k="' + j.k + '"', j.lab, s, e, j.bama ? "tl__out--bama" : "")
-          : '<button type="button" class="tl__clip' + (j.bama ? " tl__clip--bama" : "") + '" data-k="' + j.k + '" style="--s:' + s.toFixed(4) + ";--e:" + e.toFixed(4) + '">' + j.name + "</button>") + "</div></div>";
-    });
-    h += '<div class="tl__now" style="--s:' + pos(null).toFixed(4) + '"><span>Today</span></div>';
-    tl.innerHTML = h; tl.removeAttribute("aria-hidden");
-    jobs.innerHTML = JOBS.map(function (j) {
-      return '<article class="job" data-k="' + j.k + '"><h3>' + j.name + '</h3><p class="when">' + j.role + ", " + j.when + "</p><ul>" + j.pts.map(function (p) { return "<li>" + p + "</li>"; }).join("") + "</ul></article>";
-    }).join("");
-    function pick(k) {
-      tl.querySelectorAll("button[data-k]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.k === k); });
-      jobs.querySelectorAll(".job").forEach(function (a) { a.classList.toggle("is-on", a.dataset.k === k); });
-    }
-    tl.addEventListener("click", function (e) { var b = e.target.closest("button[data-k]"); if (b) pick(b.dataset.k); });
-    pick("ctp");
-  }
 
   /* hide the headshot frame and resume button until their files exist */
   var img = document.querySelector("#pic img");
