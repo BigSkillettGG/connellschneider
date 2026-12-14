@@ -17,13 +17,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=3">
+<link rel="stylesheet" href="css/site.css?v=4">
 </head>
 <body>
 <a class="skip" href="#work">Skip to the work</a>
 
 <header class="bar" id="bar">
-  <a class="bar__name" href="#top">Connell Schneider</a>
+  <a class="bar__name" href="#top" aria-label="Connell Schneider"><span>Connell Schneider</span><span aria-hidden="true">CS</span></a>
   <nav aria-label="Sections">
     <a href="#work">Work</a>
     <a href="#experience">Experience</a>
@@ -36,7 +36,7 @@
   <section class="open" id="top">
     <div class="sheet" id="sheet" aria-hidden="true"></div>
     <div class="open__copy">
-      <h1 class="name"><span><b>Connell</b></span><span><b>Schneider</b></span></h1>
+      <h1 class="name"><span><b>Connell</b><img class="name__portrait" src="assets/headshot.jpg" alt="" width="168" height="168" fetchpriority="high"></span><span><b>Schneider</b></span></h1>
       <p class="open__line">Creative Videographer and Editor Intern at Crimson Tide Productions</p>
       <div class="open__cta">
         <a class="btn btn--solid" href="#watch/reel"><i class="tri"></i>Play my 2025-26 cinematography reel</a>
@@ -47,7 +47,6 @@
 
   <section class="feature" id="feature">
     <a class="clip clip--wide" href="#watch/soccer-sec-opener" data-slug="soccer-sec-opener" aria-label="Play Alabama Soccer SEC Opener Hype Video"></a>
-    <div class="cuts" id="cuts" role="group" aria-label="Jump to a moment in the SEC Opener"></div>
     <div class="feature__copy">
       <h2 class="h2">Alabama Soccer SEC Opener Hype Video</h2>
       <dl class="slate" id="feature-credits"></dl>
@@ -70,13 +69,15 @@
       <li class="xp__job is-now">
         <p class="xp__when">Jan 2025 <span>to Present</span></p>
         <div class="xp__what">
-          <h3>Creative Videographer / Production Assistant</h3>
-          <p class="xp__org">Crimson Tide Productions, Alabama Athletics</p>
+          <div class="xp__role">
+            <h3>Creative Videographer&nbsp;/ Production Assistant</h3>
+            <p class="xp__org">Crimson Tide Productions, Alabama Athletics</p>
+          </div>
           <ul>
-            <li>Film and edit creative video content for Alabama Athletics, producing videos for social platforms and in-venue video boards.</li>
-            <li>Covered Alabama Football, shooting every home game of the 2026 season.</li>
-            <li>Covered Alabama Men's Basketball, producing player highlights and an in-venue halftime hype video.</li>
-            <li>Covered Alabama Baseball, shooting multiple SEC series, including the Alabama vs. Auburn home series.</li>
+            <li>Film and edit videos for Alabama Athletics’ social channels and in-venue video boards.</li>
+            <li>Filmed every Alabama football home game in 2026.</li>
+            <li>Produced player highlights and an in-arena halftime hype video for Alabama men’s basketball.</li>
+            <li>Filmed several SEC baseball series, including Alabama’s home series against Auburn.</li>
             <li>Covered the Iron Bowl of Soccer (Alabama vs. Auburn), the SEC and NCAA Cross Country Championships and the NCAA Indoor Track &amp; Field Championships in Fayetteville, Arkansas.</li>
             <li>Traveled with Track &amp; Field to the Orange &amp; Purple Invitational in Clemson, SC, with Women's Basketball to Tulane in New Orleans, LA, and with Baseball to Oklahoma in Norman, OK.</li>
           </ul>
@@ -85,8 +86,10 @@
       <li class="xp__job">
         <p class="xp__when">Jul 2024 <span>to Jan 2025</span></p>
         <div class="xp__what">
-          <h3>Football Video Operations Filmer</h3>
-          <p class="xp__org">University of Alabama Football</p>
+          <div class="xp__role">
+            <h3>Football Video Operations Filmer</h3>
+            <p class="xp__org">University of Alabama Football</p>
+          </div>
           <ul>
             <li>Filmed team practices and games at Bryant-Denny Stadium for coaching analysis and player evaluation.</li>
             <li>Worked within the football operations film crew and traveled with the team for Alabama's matchups against Vanderbilt, Tennessee and Michigan.</li>
@@ -96,8 +99,10 @@
       <li class="xp__job">
         <p class="xp__when">Dec 2022 <span>to Dec 2024</span></p>
         <div class="xp__what">
-          <h3>Varsity Hockey Team Filmer</h3>
-          <p class="xp__org">Duxbury High School</p>
+          <div class="xp__role">
+            <h3>Varsity Hockey Team Filmer</h3>
+            <p class="xp__org">Duxbury High School</p>
+          </div>
           <ul>
             <li>Shot full-season game footage for the varsity hockey team to support coaching review and player development.</li>
             <li>Produced a college recruiting highlight video for a varsity athlete.</li>
@@ -107,7 +112,9 @@
       <li class="xp__job is-now">
         <p class="xp__when">Sept 2020 <span>to Present</span></p>
         <div class="xp__what">
-          <h3>Freelance Video Editor</h3>
+          <div class="xp__role">
+            <h3>Freelance Video Editor</h3>
+          </div>
           <ul>
             <li>Film and edit promotional content for Uptime Academy, an esports training center in Hanover, Massachusetts.</li>
             <li>Freelance videographer for Duxbury High School Softball and Track &amp; Field.</li>
@@ -172,7 +179,7 @@
   </div>
 </dialog>
 
-<script src="js/work.js?v=3"></script>
-<script src="js/site.js?v=3"></script>
+<script src="js/work.js?v=4"></script>
+<script src="js/site.js?v=4"></script>
 </body>
 </html>
