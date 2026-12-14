@@ -7,6 +7,21 @@
   var bySlug = {};
   WORK.forEach(function (w) { bySlug[w.slug] = w; });
 
+  /* entrances: headings, timeline entries and skills settle in the first time they are seen */
+  var rv = document.querySelectorAll("[data-rv]");
+  document.documentElement.classList.add("js");
+  if (calm || !("IntersectionObserver" in window)) {
+    rv.forEach(function (el) { el.classList.add("is-in"); });
+  } else {
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add("is-in"); seen.unobserve(e.target);
+      });
+    }, { rootMargin: "0px 0px -10% 0px", threshold: .1 });
+    rv.forEach(function (el) { seen.observe(el); });
+  }
+
   function clock(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ":" + (s < 10 ? "0" : "") + s; }
   function ratio(w) { return w.ca || (w.vertical ? 4 / 5 : 16 / 9); }
   /* Map a frame to a background position, allowing a 1% bleed at the edges. */
@@ -119,7 +134,8 @@
     $("feature-credits").innerHTML = credits(pick, "feature");
   }
 
-  /* The opening uses a 9 x 8 sheet of handpicked widescreen crops.
+  /* The opening uses a 9 x 8 sheet of 72 handpicked frames, all from footage Connell shot.
+     Frame 0 is his chest-bump shot from the SEC opener; it holds its place while the rest trade.
      The first frames are composed for the space above and to the right of the name. */
   var sheet = $("sheet"), cells = [], live = true;
   var positions = Array.from({ length: 72 }, function (_, n) {
@@ -155,7 +171,7 @@
   }
   function tick() {
     if (!live || calm || document.hidden || (theater && theater.open) || performance.now() < nextCut) return;
-    // Trade complete frames, keeping the trophy in the opening composition.
+    // Trade complete frames, keeping frame 0 in the opening composition.
     var other = 1 + Math.floor(Math.random() * (deck.length - 1));
     var a = cursor, b = other;
     cursor = cursor > 1 ? cursor - 1 : deck.length - 1;
@@ -187,6 +203,16 @@
   function onScroll() { bar.classList.toggle("is-solid", scrollY > innerHeight * 0.7); }
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
+  /* scroll line under the top bar: css drives it where it can; this covers older browsers */
+  var prog = $("prog");
+  if (prog && !calm && !(window.CSS && CSS.supports && CSS.supports("animation-timeline", "scroll()"))) {
+    var paint = function () {
+      var max = document.documentElement.scrollHeight - innerHeight;
+      prog.style.transform = "scaleX(" + (max > 0 ? Math.min(1, scrollY / max) : 0) + ")";
+    };
+    addEventListener("scroll", paint, { passive: true }); paint();
+  }
+
   /* ---------- the bin ---------- */
   var grid = $("grid"), filters = $("filters");
   var KINDS = [["all", "All"], ["hype", "Hype videos"], ["recap", "Recaps"], ["player", "Player highlights"]];
@@ -210,10 +236,79 @@
       if (b.getAttribute("aria-pressed") === "true") return;
       filters.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
       WORK.forEach(function (w) { w.resetPreview(); w.card.hidden = !inKind(w, k[0]); });
+      justify();
       if (!calm && grid.animate) grid.animate([{ opacity: .65, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
     });
     filters.appendChild(b);
   });
+
+  /* Rows: split the visible videos into balanced rows that each fill the width,
+     so no video is left alone on a row with dead space beside it. */
+  var TRIO = ["track-ncaa-indoor", "xc-ncaa", "xc-sec"];
+  function span(list) { return list.reduce(function (t, w) { return t + ratio(w); }, 0); }
+  function split(items, target, W) {
+    var n = items.length, P = [0], cost = [], cut = [], rows = [], i, j, m;
+    if (!n) return rows;
+    items.forEach(function (w, x) { P[x + 1] = P[x] + ratio(w); });
+    var k = Math.max(1, Math.min(n, Math.round(P[n] * target / W))), ideal = P[n] / k;
+    for (j = 0; j <= k; j++) { cost[j] = []; cut[j] = []; for (i = 0; i <= n; i++) cost[j][i] = Infinity; }
+    cost[0][0] = 0;
+    for (j = 1; j <= k; j++) for (i = j; i <= n; i++) for (m = j - 1; m < i; m++) {
+      var s = P[i] - P[m], c = cost[j - 1][m] + (s - ideal) * (s - ideal) + 1e-4 * s * (k - j);
+      if (c < cost[j][i]) { cost[j][i] = c; cut[j][i] = m; }
+    }
+    for (j = k, i = n; j > 0; j--) { m = cut[j][i]; rows.unshift(items.slice(m, i)); i = m; }
+    return rows;
+  }
+  var lastWidth = -1;
+  function justify() {
+    grid.querySelectorAll(".grid__fill").forEach(function (f) { f.remove(); });
+    WORK.forEach(function (w) { w.card.style.flex = ""; });
+    var shown = WORK.filter(function (w) { return !w.card.hidden; });
+    var single = matchMedia("(max-width:30rem)").matches;
+    grid.classList.toggle("is-just", !single);
+    lastWidth = grid.clientWidth;
+    if (single || !shown.length) return;
+    var W = lastWidth, gap = parseFloat(getComputedStyle(grid).columnGap) || 14;
+    var target = Math.max(250, Math.min(330, innerWidth * .21)), cap = target * 1.7;
+    // The track recap and both cross country recaps share the last row when all three are showing.
+    var tail = shown.slice(-3);
+    var keep = shown.length > 5 && tail.every(function (w, x) { return w.slug === TRIO[x]; }) && (W - 2 * gap) / span(tail) >= 200;
+    var rows = split(keep ? shown.slice(0, -3) : shown, target, W);
+    if (keep) rows.push(tail);
+    rows.forEach(function (row, r) {
+      var total = span(row), between = (row.length - 1) * gap, tall = (W - between) / total > cap;
+      row.forEach(function (w) {
+        var a = ratio(w);
+        w.card.style.flex = tall ? "0 0 " + (a * cap).toFixed(1) + "px"
+          : a.toFixed(3) + " 1 calc(" + (a / total * 100).toFixed(4) + "% - " + (between * a / total + .5).toFixed(2) + "px)";
+      });
+      if (tall && r < rows.length - 1) {
+        var fill = document.createElement("i"); fill.className = "grid__fill";
+        row[row.length - 1].card.after(fill);
+      }
+    });
+  }
+  justify();
+  if (window.ResizeObserver) new ResizeObserver(function () { if (grid.clientWidth !== lastWidth) justify(); }).observe(grid);
+  else addEventListener("resize", justify);
+
+  /* experience: videos from the current role, as a strip of stills that open the player */
+  var NAMES = { "soccer-iron-bowl-recap": "Iron Bowl of Soccer", "mbb-halftime": "Men's Basketball", "baseball-oklahoma": "Baseball at Oklahoma",
+    "track-ncaa-indoor": "NCAA Indoor Track &amp; Field", "xc-ncaa": "NCAA Cross Country", "xc-sec": "SEC Cross Country" };
+  var clips = $("xp-clips");
+  if (clips) {
+    var strip = document.createElement("div"); strip.className = "xp__strip";
+    clips.getAttribute("data-slugs").split(" ").forEach(function (slug) {
+      var w = bySlug[slug]; if (!w) return;
+      var a = document.createElement("a");
+      a.className = "xpclip"; a.href = "#watch/" + slug; a.setAttribute("aria-label", "Play " + w.title);
+      a.innerHTML = '<span class="xpclip__pic" style="background-image:url(assets/posters/' + slug + '.jpg)"><i class="tri"></i></span>' +
+        '<span class="xpclip__name">' + (NAMES[slug] || w.sport) + '</span>';
+      strip.appendChild(a);
+    });
+    clips.appendChild(strip);
+  }
 
   /* ---------- theater: the site's own player, files in assets/video ---------- */
   var theater = $("theater"), screen = $("screen"), current = null, vid = null;
