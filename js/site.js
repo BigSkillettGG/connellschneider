@@ -11,18 +11,17 @@
   function ratio(w) { return w.ca || (w.vertical ? 4 / 5 : 16 / 9); }
   /* where frame f sits in a strip of n frames drawn z times wider than the box */
   function fx(f, n, z) { return n * z > 1 ? (f * z + (z - 1) / 2) / (n * z - 1) * 100 : 0; }
-  function credits(w) {
+  /* All three views share the same credits, including the featured video. */
+  function credits(w, view) {
     var rows = [];
-    if (w.who === "W") rows.push(["Written by", NAME]);
-    if (w.narr) rows.push(["Narrated by", w.narr]);
-    rows.push(["Shot by", w.who === "C" ? NAME + " and the Crimson Tide Productions crew" : NAME]);
-    rows.push(["Edited by", NAME]);
-    return rows;
-  }
-  function shortCredit(w) {
-    if (w.who === "W") return "Written, shot and edited by " + NAME;
-    if (w.who === "A") return "Shot and edited by " + NAME;
-    return "Edited by " + NAME + ". Shot with the Crimson Tide Productions crew.";
+    if (w.who === "A") rows.push(["Shot by:", NAME]);
+    rows.push(["Edited by:", NAME]);
+    if (w.wrote) rows.push(["Written by:", NAME]);
+    if (view === "player" && w.slug !== "reel") rows.push(["Made for", "Alabama Athletics, Crimson Tide Productions"]);
+    if (view !== "card") rows.push(["Runtime", clock(w.dur)]);
+    return rows.map(function (r) {
+      return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>";
+    }).join("");
   }
 
   /* ---------- a clip: poster + scrub frames + playhead ---------- */
@@ -45,7 +44,12 @@
     });
     el.addEventListener("pointerleave", function () { el.classList.remove("is-scrub"); });
   }
-  document.querySelectorAll(".clip[data-slug]").forEach(function (el) { var w = bySlug[el.dataset.slug]; if (w) dressClip(el, w); });
+  var featured = document.querySelector(".feature .clip[data-slug]");
+  if (featured) {
+    var pick = bySlug[featured.dataset.slug];
+    dressClip(featured, pick);
+    $("feature-credits").innerHTML = credits(pick, "feature");
+  }
 
   /* ---------- opening: live contact sheet, frames he shot alone ---------- */
   var sheet = $("sheet");
@@ -98,26 +102,28 @@
 
   /* ---------- the bin ---------- */
   var grid = $("grid"), filters = $("filters");
-  var KINDS = [["all", "All"], ["hype", "Hype videos"], ["recap", "Recaps"], ["player", "Player highlights"], ["solo", "Shot solo"]];
+  var KINDS = [["all", "All"], ["hype", "Hype videos"], ["recap", "Recaps"], ["player", "Player highlights"]];
   function inKind(w, k) {
     if (k === "all") return true;
-    if (k === "solo") return w.who !== "C";
     var kind = w.kind.toLowerCase();
     return k === "hype" ? kind.indexOf("hype") > -1 : k === "recap" ? kind.indexOf("recap") > -1 : kind.indexOf("player") > -1;
   }
   WORK.forEach(function (w) {
     var a = document.createElement("a");
     a.className = "card"; a.href = "#watch/" + w.slug; a.style.setProperty("--a", ratio(w).toFixed(4));
-    a.innerHTML = '<span class="clip"></span><p class="card__t">' + w.title + '</p>' +
-      '<p class="card__m"><span class="card__time">' + clock(w.dur) + "</span>" + shortCredit(w) + "</p>";
+    a.innerHTML = '<span class="clip" aria-hidden="true"></span>' +
+      '<p class="card__t"><span>' + w.title + '</span><span class="card__time">' + clock(w.dur) + '</span></p>' +
+      '<dl class="card__m">' + credits(w, "card") + '</dl>';
     dressClip(a.firstChild, w); w.card = a; grid.appendChild(a);
   });
   KINDS.forEach(function (k, i) {
     var b = document.createElement("button");
     b.type = "button"; b.textContent = k[1]; b.setAttribute("aria-pressed", i === 0);
     b.addEventListener("click", function () {
+      if (b.getAttribute("aria-pressed") === "true") return;
       filters.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
       WORK.forEach(function (w) { w.card.hidden = !inKind(w, k[0]); });
+      if (!calm && grid.animate) grid.animate([{ opacity: .65, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
     });
     filters.appendChild(b);
   });
@@ -161,9 +167,7 @@
     screen.style.setProperty("--ar", w.vertical ? "4/5" : "16/9");
     theater.classList.toggle("is-vert", !!w.vertical);
     $("ttitle").textContent = w.title;
-    $("tslate").innerHTML = credits(w).map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") +
-      (w.slug === "reel" ? "" : "<div><dt>Made for</dt><dd>Alabama Athletics, Crimson Tide Productions</dd></div>") +
-      "<div><dt>Runtime</dt><dd>" + clock(w.dur) + "</dd></div>";
+    $("tslate").innerHTML = credits(w, "player");
     $("copy").textContent = "Copy link";
     if (!theater.open) theater.showModal();
     mount(w);
