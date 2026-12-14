@@ -1,4 +1,4 @@
-// Connell edited all 16. A = solo camera, B = additional camera, C = editing only.
+// Connell edited all 16. A = solo camera, B = selected shots, C = editing only.
 // Script credit is independent. ca is the aspect ratio after cropping letterboxing.
 window.WORK = [
   {"id": "LLmPfWv9qWR", "slug": "reel", "title": "2025-2026 Cinematography Reel", "kind": "Reel", "sport": "Multi-sport", "who": "A", "vertical": false, "dur": 98, "pw": 3840, "ph": 2160, "tw": 160, "th": 90, "cols": 49, "frames": 48, "sprites": 1, "ca": 1.778},

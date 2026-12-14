@@ -9,13 +9,13 @@
 
   function clock(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ":" + (s < 10 ? "0" : "") + s; }
   function ratio(w) { return w.ca || (w.vertical ? 4 / 5 : 16 / 9); }
-  /* where frame f sits in a strip of n frames drawn z times wider than the box */
+  /* Map a frame to a background position, allowing a 1% bleed at the edges. */
   function fx(f, n, z) { return n * z > 1 ? (f * z + (z - 1) / 2) / (n * z - 1) * 100 : 0; }
   /* All three views share the same credits, including the featured video. */
   function credits(w, view) {
     var rows = [];
     if (w.who === "A") rows.push(["Shot by:", NAME]);
-    if (w.who === "B") rows.push(["Additional camera:", NAME]);
+    if (w.who === "B") rows.push(["Selected shots filmed by:", NAME]);
     rows.push(["Edited by:", NAME]);
     if (w.wrote) rows.push(["Written by:", NAME]);
     if (view === "player" && w.slug !== "reel") rows.push(["Made for", "Alabama Athletics, Crimson Tide Productions"]);
@@ -117,47 +117,57 @@
     var pick = bySlug[featured.dataset.slug];
     dressClip(featured, pick);
     $("feature-credits").innerHTML = credits(pick, "feature");
-    /* Selected moments from the featured edit, in order. */
-    [10, 15, 20, 26, 32, 39, 46, 58, 66, 69].forEach(function (sec) {
-      var cut = document.createElement("a");
-      cut.href = watchLink(pick, sec);
-      cut.setAttribute("aria-label", "Play " + pick.title + " from " + clock(sec));
-      cut.innerHTML = '<span class="cut__frame"></span><span class="cut__time">' + clock(sec) + '</span>';
-      frame(cut.firstChild, pick, sec);
-      $("cuts").appendChild(cut);
-    });
   }
 
-  /* ---------- opening: live contact sheet, frames he shot alone ---------- */
-  var sheet = $("sheet");
-  var solo = WORK.filter(function (w) { return w.who === "A" && !w.vertical; });
-  var cells = [];
+  /* The opening uses a 9 x 8 sheet of handpicked widescreen crops.
+     The first frames are composed for the space above and to the right of the name. */
+  var sheet = $("sheet"), cells = [], live = true;
+  var positions = Array.from({ length: 72 }, function (_, n) {
+    return fx(n % 9, 9, 1.01) + "% " + fx(Math.floor(n / 9), 8, 1.01) + "%";
+  });
+  var deck = [], cursor = 0, nextCut = 0;
   function buildSheet() {
     var W = sheet.clientWidth, H = sheet.clientHeight;
-    var c = Math.max(4, Math.min(12, Math.round(W / 190)));
-    var rows = Math.ceil(H / ((W / c) * 9 / 16)) + 1;
-    sheet.style.setProperty("--c", c);
-    sheet.innerHTML = ""; cells = [];
-    for (var y = 0; y < rows; y++) for (var x = 0; x < c; x++) {
-      var w = solo[(x * 3 + y * 5 + (x * y) % 7) % solo.length];
+    var cols = Math.max(4, Math.min(12, Math.round(W / 190)));
+    var rowHeight = (W - (cols - 1) * 2) / cols * 9 / 16 + 2;
+    var rows = Math.ceil((H + 2) / rowHeight);
+    if (sheet.style.getPropertyValue("--c") === String(cols) && cells.length === cols * rows) return;
+    sheet.style.setProperty("--c", cols);
+    var fragment = document.createDocumentFragment();
+    cells = [];
+    var focusY = Math.max(1, Math.round(rows * .21) - 1);
+    for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
       var el = document.createElement("i");
-      var cell = { el: el, w: w, f: Math.floor(Math.random() * w.frames), z: Math.max(1, ratio(w) / (w.tw / w.th) * 1.03) };
-      el.style.cssText = "--x:" + x + ";--y:" + y + ";--n:" + w.cols + ";--zx:" + cell.z.toFixed(4) + ";--zy:" + cell.z.toFixed(4) + ";background-image:url(assets/sprites/" + w.slug + ".jpg)";
-      paint(cell); sheet.appendChild(el); cells.push(cell);
+      el.style.cssText = "--x:" + x + ";--y:" + y;
+      fragment.appendChild(el);
+      var dx = x - (cols - 1.92), dy = y - focusY - .18;
+      cells.push({ el: el, distance: dx * dx + dy * dy });
     }
+    cells.sort(function (a, b) { return a.distance - b.distance; });
+    // Include spare frames in the rotation even on small screens.
+    deck = Array.from({ length: Math.max(cells.length, positions.length) }, function (_, i) {
+      return i % positions.length;
+    });
+    cells.forEach(function (cell, index) { cell.el.style.backgroundPosition = positions[deck[index]]; });
+    sheet.replaceChildren(fragment);
+    cursor = deck.length - 1;
+    nextCut = performance.now() + 3200;
   }
-  function paint(c) { c.el.style.backgroundPosition = fx(c.f, c.w.cols, c.z) + "% 50%"; }
-  var live = true;
   function tick() {
-    if (!live || calm || document.hidden || (theater && theater.open)) return;
-    for (var i = 0; i < Math.ceil(cells.length / 7); i++) {
-      var c = cells[Math.floor(Math.random() * cells.length)];
-      c.f = (c.f + 1) % c.w.frames; paint(c);
-    }
+    if (!live || calm || document.hidden || (theater && theater.open) || performance.now() < nextCut) return;
+    // Trade complete frames, keeping the trophy in the opening composition.
+    var other = 1 + Math.floor(Math.random() * (deck.length - 1));
+    var a = cursor, b = other;
+    cursor = cursor > 1 ? cursor - 1 : deck.length - 1;
+    if (a === b || deck[a] === deck[b]) return;
+    var tmp = deck[a]; deck[a] = deck[b]; deck[b] = tmp;
+    if (cells[a]) cells[a].el.style.backgroundPosition = positions[deck[a]];
+    if (cells[b]) cells[b].el.style.backgroundPosition = positions[deck[b]];
   }
-  if (sheet && solo.length) {
-    buildSheet(); setInterval(tick, 140);
-    var rz; addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(buildSheet, 200); });
+  if (sheet) {
+    buildSheet();
+    if (!calm) setInterval(tick, 220);
+    var rz; addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(buildSheet, 180); });
     new IntersectionObserver(function (e) { live = e[0].isIntersecting; }).observe(sheet);
   }
 
