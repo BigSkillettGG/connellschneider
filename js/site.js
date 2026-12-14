@@ -15,6 +15,7 @@
   function credits(w, view) {
     var rows = [];
     if (w.who === "A") rows.push(["Shot by:", NAME]);
+    if (w.who === "B") rows.push(["Additional camera:", NAME]);
     rows.push(["Edited by:", NAME]);
     if (w.wrote) rows.push(["Written by:", NAME]);
     if (view === "player" && w.slug !== "reel") rows.push(["Made for", "Alabama Athletics, Crimson Tide Productions"]);
@@ -24,36 +25,112 @@
     }).join("");
   }
 
+  /* The preview sheets are sampled once per second, ten frames per row. */
+  function second(w, value) {
+    return Math.max(0, Math.min(w.dur - 1, Math.floor(value) || 0));
+  }
+  function frame(el, w, sec) {
+    var rows = Math.ceil(w.dur / 10);
+    if (!el.style.backgroundImage) {
+      el.style.backgroundImage = "url(assets/sprites/" + w.slug + "-seek.webp)";
+      el.style.backgroundSize = "1000% " + rows * 100 + "%";
+    }
+    el.style.backgroundPosition = (sec % 10) * 100 / 9 + "% " + Math.floor(sec / 10) * 100 / Math.max(1, rows - 1) + "%";
+  }
+  function watchLink(w, sec) {
+    return "#watch/" + w.slug + (sec ? "?t=" + sec : "");
+  }
+
   /* ---------- a clip: poster + scrub frames + playhead ---------- */
   function dressClip(el, w) {
-    var fa = w.tw / w.th, ca = ratio(w), zx = ca < fa ? fa / ca * 1.02 : 1, zy = ca > fa ? ca / fa * 1.02 : 1;
-    el.style.setProperty("--ar", ca.toFixed(4));
+    var wide = el.classList.contains("clip--wide");
+    el.style.setProperty("--ar", ratio(w).toFixed(4));
     el.style.backgroundImage = "url(assets/posters/" + w.slug + ".jpg)";
-    el.innerHTML = '<span class="clip__scrub" style="--n:' + w.cols + ";--zx:" + zx.toFixed(4) + ";--zy:" + zy.toFixed(4) + ';background-image:url(assets/sprites/' + w.slug + '.jpg)"></span>' +
-      '<span class="clip__head"></span><span class="clip__time tc">0:00</span><span class="clip__play"><i class="tri"></i></span>';
-    var scrub = el.children[0], time = el.children[2];
-    if (el.classList.contains("clip--wide")) return; // the big featured frame stays sharp; small thumbnails scrub
-    el.addEventListener("pointermove", function (e) {
-      if (e.pointerType === "touch") return;
-      var r = el.getBoundingClientRect(), p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-      var f = Math.min(w.frames - 1, Math.floor(p * w.frames));
-      scrub.style.backgroundPosition = fx(f, w.cols, zx) + "% 50%";
-      el.style.setProperty("--px", (p * 100) + "%");
-      time.textContent = clock(p * w.dur);
+    el.innerHTML = '<span class="clip__play"><i class="tri"></i></span>';
+    if (wide) return;
+
+    var card = el.parentNode;
+    el.insertAdjacentHTML("afterbegin", '<span class="clip__scrub"></span><span class="clip__head"></span><span class="clip__time tc"></span>');
+    var scrub = el.children[0], time = el.children[2], selected = null, touch = null, dragged = false;
+    var play = el.querySelector(".clip__play");
+    play.title = "Play from the beginning";
+    function clear() {
+      selected = null;
+      el.classList.remove("is-scrub");
+      card.href = watchLink(w, 0);
+      card.removeAttribute("aria-label");
+    }
+    function preview(value, position) {
+      var sec = second(w, value);
+      el.style.setProperty("--px", (position == null ? sec / w.dur : position) * 100 + "%");
+      if (selected === sec) return;
+      selected = sec;
+      frame(scrub, w, sec);
+      time.textContent = clock(sec);
+      card.href = watchLink(w, sec);
+      card.setAttribute("aria-label", "Play " + w.title + " from " + clock(sec));
       el.classList.add("is-scrub");
+    }
+    function atPointer(e) {
+      var r = el.getBoundingClientRect();
+      var p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      preview(p * w.dur, p);
+    }
+    el.addEventListener("pointerdown", function (e) {
+      dragged = false;
+      if (e.pointerType === "touch") touch = { x: e.clientX, y: e.clientY };
+      else if (play.contains(e.target)) clear();
+      else atPointer(e);
     });
-    el.addEventListener("pointerleave", function () { el.classList.remove("is-scrub"); });
+    el.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") {
+        if (!touch) return;
+        var dx = Math.abs(e.clientX - touch.x), dy = Math.abs(e.clientY - touch.y);
+        if (!dragged && (dx < 8 || dx < dy)) return;
+        dragged = true;
+      } else if (play.contains(e.target)) {
+        clear(); return;
+      }
+      atPointer(e);
+    });
+    el.addEventListener("pointerup", function () { touch = null; });
+    el.addEventListener("pointercancel", function () { touch = null; dragged = false; clear(); });
+    el.addEventListener("pointerleave", function (e) { if (e.pointerType !== "touch") clear(); });
+    card.addEventListener("keydown", function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "Escape") clear();
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      preview((selected || 0) + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 5 : 1));
+    });
+    card.addEventListener("blur", clear);
+    card.addEventListener("click", function (e) {
+      if (dragged && e.detail) {
+        dragged = false; e.preventDefault(); return;
+      }
+      if (e.detail && (!el.contains(e.target) || play.contains(e.target))) clear();
+    });
+    w.resetPreview = clear;
   }
   var featured = document.querySelector(".feature .clip[data-slug]");
   if (featured) {
     var pick = bySlug[featured.dataset.slug];
     dressClip(featured, pick);
     $("feature-credits").innerHTML = credits(pick, "feature");
+    /* Selected moments from the featured edit, in order. */
+    [10, 15, 20, 26, 32, 39, 46, 58, 66, 69].forEach(function (sec) {
+      var cut = document.createElement("a");
+      cut.href = watchLink(pick, sec);
+      cut.setAttribute("aria-label", "Play " + pick.title + " from " + clock(sec));
+      cut.innerHTML = '<span class="cut__frame"></span><span class="cut__time">' + clock(sec) + '</span>';
+      frame(cut.firstChild, pick, sec);
+      $("cuts").appendChild(cut);
+    });
   }
 
   /* ---------- opening: live contact sheet, frames he shot alone ---------- */
   var sheet = $("sheet");
-  var solo = WORK.filter(function (w) { return w.who !== "C" && !w.vertical; });
+  var solo = WORK.filter(function (w) { return w.who === "A" && !w.vertical; });
   var cells = [];
   function buildSheet() {
     var W = sheet.clientWidth, H = sheet.clientHeight;
@@ -72,7 +149,7 @@
   function paint(c) { c.el.style.backgroundPosition = fx(c.f, c.w.cols, c.z) + "% 50%"; }
   var live = true;
   function tick() {
-    if (!live || calm || document.hidden) return;
+    if (!live || calm || document.hidden || (theater && theater.open)) return;
     for (var i = 0; i < Math.ceil(cells.length / 7); i++) {
       var c = cells[Math.floor(Math.random() * cells.length)];
       c.f = (c.f + 1) % c.w.frames; paint(c);
@@ -122,7 +199,7 @@
     b.addEventListener("click", function () {
       if (b.getAttribute("aria-pressed") === "true") return;
       filters.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
-      WORK.forEach(function (w) { w.card.hidden = !inKind(w, k[0]); });
+      WORK.forEach(function (w) { w.resetPreview(); w.card.hidden = !inKind(w, k[0]); });
       if (!calm && grid.animate) grid.animate([{ opacity: .65, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
     });
     filters.appendChild(b);
@@ -138,13 +215,29 @@
     stop();
     screen.innerHTML = '<iframe title="' + w.title + '" allow="autoplay; fullscreen" allowfullscreen src="https://www-ccv.adobe.io/v1/player/ccv/' + w.id + '/embed?bgcolor=%23000000&api_key=BehancePro2View&autoplay=true"></iframe>';
   }
-  function mount(w) {
+  function mount(w, start) {
     stop();
     var v = vid = document.createElement("video");
     v.controls = true; v.playsInline = true; v.preload = "auto";
     v.setAttribute("controlslist", "nodownload");
     v.setAttribute("aria-label", w.title);
-    v.poster = "assets/posters/" + w.slug + ".jpg";
+    if (start) {
+      // Bridge buffering with the selected frame. Keep play() inside the original user gesture.
+      var still = document.createElement("span");
+      still.className = "theater__still";
+      still.style.aspectRatio = ratio(w);
+      frame(still, w, start);
+      screen.appendChild(still);
+      function reveal() { still.remove(); }
+      v.addEventListener("loadedmetadata", function () {
+        if (vid !== v) return;
+        v.currentTime = Math.min(start, Math.max(0, v.duration - 0.1));
+      }, { once: true });
+      v.addEventListener("seeked", reveal, { once: true });
+      v.addEventListener("playing", reveal, { once: true });
+    } else {
+      v.poster = "assets/posters/" + w.slug + ".jpg";
+    }
     v.src = "assets/video/" + w.slug + ".mp4";
     v.addEventListener("error", function () { if (vid === v) embed(w); });
     screen.appendChild(v);
@@ -160,9 +253,13 @@
       screen.appendChild(go);
     });
   }
-  function openWatch(slug) {
+  function openWatch(slug, start) {
     var w = bySlug[slug]; if (!w) return;
-    if (current === w && theater.open) return;
+    start = second(w, start);
+    if (current === w && theater.open) {
+      if (vid && vid.readyState && vid.currentTime !== start) vid.currentTime = start;
+      return;
+    }
     current = w;
     screen.style.setProperty("--ar", w.vertical ? "4/5" : "16/9");
     theater.classList.toggle("is-vert", !!w.vertical);
@@ -170,26 +267,31 @@
     $("tslate").innerHTML = credits(w, "player");
     $("copy").textContent = "Copy link";
     if (!theater.open) theater.showModal();
-    mount(w);
+    mount(w, start);
   }
   function closeWatch() { stop(); current = null; if (theater.open) theater.close(); }
   /* open straight from the click (not from the address change), so the browser lets the sound start */
-  function show(slug, push) {
+  function show(slug, push, start) {
     if (!bySlug[slug]) return;
-    history[push ? "pushState" : "replaceState"](null, "", location.pathname + location.search + "#watch/" + slug);
-    openWatch(slug);
+    history[push ? "pushState" : "replaceState"](null, "", location.pathname + location.search + watchLink(bySlug[slug], start));
+    openWatch(slug, start);
   }
   function step(d) { if (!current) return; var i = WORK.indexOf(current); show(WORK[(i + d + WORK.length) % WORK.length].slug, false); }
+  function watchTarget(hash) {
+    return hash.match(/^#watch\/([\w-]+)(?:\?t=(\d+))?$/);
+  }
   function route() {
-    var m = location.hash.match(/^#watch\/([\w-]+)/);
-    if (m) openWatch(m[1]); else closeWatch();
+    var m = watchTarget(location.hash);
+    if (m) openWatch(m[1], Number(m[2]) || 0); else closeWatch();
   }
   function leave() { history.replaceState(null, "", location.pathname + location.search + "#work"); closeWatch(); }
   document.addEventListener("click", function (e) {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest ? e.target.closest('a[href^="#watch/"]') : null;
     if (!a) return;
-    e.preventDefault(); show(a.getAttribute("href").slice(7), true);
+    var target = watchTarget(a.hash);
+    if (!target || !bySlug[target[1]]) return;
+    e.preventDefault(); show(target[1], true, Number(target[2]) || 0);
   });
   $("close").addEventListener("click", leave);
   $("prev").addEventListener("click", function () { step(-1); });
