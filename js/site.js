@@ -203,16 +203,6 @@
   function onScroll() { bar.classList.toggle("is-solid", scrollY > innerHeight * 0.7); }
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
-  /* scroll line under the top bar: css drives it where it can; this covers older browsers */
-  var prog = $("prog");
-  if (prog && !calm && !(window.CSS && CSS.supports && CSS.supports("animation-timeline", "scroll()"))) {
-    var paint = function () {
-      var max = document.documentElement.scrollHeight - innerHeight;
-      prog.style.transform = "scaleX(" + (max > 0 ? Math.min(1, scrollY / max) : 0) + ")";
-    };
-    addEventListener("scroll", paint, { passive: true }); paint();
-  }
-
   /* ---------- the bin ---------- */
   var grid = $("grid"), filters = $("filters");
   var KINDS = [["all", "All"], ["hype", "Hype videos"], ["recap", "Recaps"], ["player", "Player highlights"]];
