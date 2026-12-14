@@ -122,28 +122,71 @@
     filters.appendChild(b);
   });
 
-  /* ---------- theater ---------- */
-  var theater = $("theater"), screen = $("screen"), current = null;
+  /* ---------- theater: the site's own player, files in assets/video ---------- */
+  var theater = $("theater"), screen = $("screen"), current = null, vid = null;
+  function stop() {
+    if (vid) { var v = vid; vid = null; v.pause(); v.removeAttribute("src"); v.load(); }
+    screen.innerHTML = "";
+  }
+  function embed(w) { // only if a video file will not load: Adobe's player (it starts muted)
+    stop();
+    screen.innerHTML = '<iframe title="' + w.title + '" allow="autoplay; fullscreen" allowfullscreen src="https://www-ccv.adobe.io/v1/player/ccv/' + w.id + '/embed?bgcolor=%23000000&api_key=BehancePro2View&autoplay=true"></iframe>';
+  }
+  function mount(w) {
+    stop();
+    var v = vid = document.createElement("video");
+    v.controls = true; v.playsInline = true; v.preload = "auto";
+    v.setAttribute("controlslist", "nodownload");
+    v.setAttribute("aria-label", w.title);
+    v.poster = "assets/posters/" + w.slug + ".jpg";
+    v.src = "assets/video/" + w.slug + ".mp4";
+    v.addEventListener("error", function () { if (vid === v) embed(w); });
+    screen.appendChild(v);
+    v.focus({ preventScroll: true });
+    var p = v.play(); // opened by a click, so it may start with sound
+    if (p && p.catch) p.catch(function (err) {
+      if (vid !== v || !err || err.name !== "NotAllowedError") return;
+      // opened from a pasted link: the browser wants one click before sound
+      var go = document.createElement("button");
+      go.type = "button"; go.className = "theater__go"; go.setAttribute("aria-label", "Play " + w.title); go.innerHTML = '<i class="tri"></i>';
+      go.addEventListener("click", function () { v.play(); });
+      v.addEventListener("play", function () { go.remove(); }, { once: true });
+      screen.appendChild(go);
+    });
+  }
   function openWatch(slug) {
     var w = bySlug[slug]; if (!w) return;
+    if (current === w && theater.open) return;
     current = w;
     screen.style.setProperty("--ar", w.vertical ? "4/5" : "16/9");
     theater.classList.toggle("is-vert", !!w.vertical);
-    screen.innerHTML = '<iframe title="' + w.title + '" allow="autoplay; fullscreen" allowfullscreen src="https://www-ccv.adobe.io/v1/player/ccv/' + w.id + '/embed?bgcolor=%23000000&api_key=BehancePro2View&autoplay=true"></iframe>';
     $("ttitle").textContent = w.title;
     $("tslate").innerHTML = credits(w).map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") +
       (w.slug === "reel" ? "" : "<div><dt>Made for</dt><dd>Alabama Athletics, Crimson Tide Productions</dd></div>") +
       "<div><dt>Runtime</dt><dd>" + clock(w.dur) + "</dd></div>";
     $("copy").textContent = "Copy link";
     if (!theater.open) theater.showModal();
+    mount(w);
   }
-  function closeWatch() { screen.innerHTML = ""; current = null; if (theater.open) theater.close(); }
-  function step(d) { if (!current) return; var i = WORK.indexOf(current); location.hash = "#watch/" + WORK[(i + d + WORK.length) % WORK.length].slug; }
+  function closeWatch() { stop(); current = null; if (theater.open) theater.close(); }
+  /* open straight from the click (not from the address change), so the browser lets the sound start */
+  function show(slug, push) {
+    if (!bySlug[slug]) return;
+    history[push ? "pushState" : "replaceState"](null, "", location.pathname + location.search + "#watch/" + slug);
+    openWatch(slug);
+  }
+  function step(d) { if (!current) return; var i = WORK.indexOf(current); show(WORK[(i + d + WORK.length) % WORK.length].slug, false); }
   function route() {
     var m = location.hash.match(/^#watch\/([\w-]+)/);
     if (m) openWatch(m[1]); else closeWatch();
   }
   function leave() { history.replaceState(null, "", location.pathname + location.search + "#work"); closeWatch(); }
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest ? e.target.closest('a[href^="#watch/"]') : null;
+    if (!a) return;
+    e.preventDefault(); show(a.getAttribute("href").slice(7), true);
+  });
   $("close").addEventListener("click", leave);
   $("prev").addEventListener("click", function () { step(-1); });
   $("next").addEventListener("click", function () { step(1); });
@@ -152,8 +195,11 @@
   });
   theater.addEventListener("cancel", function (e) { e.preventDefault(); leave(); });
   theater.addEventListener("click", function (e) { if (e.target === theater) leave(); });
-  theater.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
-  addEventListener("hashchange", route); route();
+  theater.addEventListener("keydown", function (e) {
+    if (e.target === vid) return; // with the video in focus the arrows scrub it and space pauses
+    if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1);
+  });
+  addEventListener("hashchange", route); addEventListener("popstate", route); route();
 
   /* hide the headshot frame and resume button until their files exist */
   var img = document.querySelector("#pic img");
