@@ -283,23 +283,6 @@
   if (window.ResizeObserver) new ResizeObserver(function () { if (grid.clientWidth !== lastWidth) justify(); }).observe(grid);
   else addEventListener("resize", justify);
 
-  /* experience: videos from the current role, as a strip of stills that open the player */
-  var NAMES = { "soccer-iron-bowl-recap": "Iron Bowl of Soccer", "mbb-halftime": "Men's Basketball", "baseball-oklahoma": "Baseball at Oklahoma",
-    "track-ncaa-indoor": "NCAA Indoor Track &amp; Field", "xc-ncaa": "NCAA Cross Country", "xc-sec": "SEC Cross Country" };
-  var clips = $("xp-clips");
-  if (clips) {
-    var strip = document.createElement("div"); strip.className = "xp__strip";
-    clips.getAttribute("data-slugs").split(" ").forEach(function (slug) {
-      var w = bySlug[slug]; if (!w) return;
-      var a = document.createElement("a");
-      a.className = "xpclip"; a.href = "#watch/" + slug; a.setAttribute("aria-label", "Play " + w.title);
-      a.innerHTML = '<span class="xpclip__pic" style="background-image:url(assets/posters/' + slug + '.jpg)"><i class="tri"></i></span>' +
-        '<span class="xpclip__name">' + (NAMES[slug] || w.sport) + '</span>';
-      strip.appendChild(a);
-    });
-    clips.appendChild(strip);
-  }
-
   /* ---------- theater: the site's own player, files in assets/video ---------- */
   var theater = $("theater"), screen = $("screen"), current = null, vid = null;
   function stop() {
