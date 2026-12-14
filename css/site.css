@@ -197,11 +197,21 @@ section{padding:clamp(4rem,10vw,9rem) var(--pad)}
   .bar{gap:.45rem}
   .bar nav{gap:clamp(.55rem,3vw,.9rem)}
   .bar a{font-stretch:78%;font-size:.875rem;white-space:nowrap}
+  .name{font-size:clamp(3rem,19.5vw,4.4rem)}
+  .open__copy{min-width:0}
   .open__cta .btn{width:100%;justify-content:center;text-align:center;font-stretch:78%;padding-inline:.65rem;line-height:1.25}
   .theater__top{padding-inline:.5rem;gap:.25rem}
   .tbtn{font-stretch:78%;font-size:.875rem;padding:.65rem clamp(.3rem,1.8vw,.625rem)}
-  .filters button{font-stretch:82%;padding:.6rem .65rem}
+  .filters{display:grid;grid-template-columns:1fr 1fr}
+  .filters button{font-stretch:78%;padding:.65rem .25rem;min-height:2.75rem;font-size:.875rem}
+  .grid::after{display:none}
+  .card{flex-basis:100%}
   .slate:not(.slate--wide) div{grid-template-columns:5.5rem 1fr;gap:.5rem}
+}
+@media (max-width:22rem){
+  .bar{padding-inline:.75rem}
+  .bar a{font-stretch:70%}
+  .bar nav{gap:.55rem}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
