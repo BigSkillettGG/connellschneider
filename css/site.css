@@ -43,9 +43,8 @@ section{padding:clamp(4rem,10vw,9rem) var(--pad)}
 .open{--mx:-999px;--my:-999px}
 .open::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(14,17,22,.95) 0%,rgba(14,17,22,.78) 42%,rgba(14,17,22,.3) 100%),linear-gradient(0deg,var(--night) 0%,rgba(14,17,22,.8) 28%,rgba(14,17,22,0) 68%),linear-gradient(180deg,rgba(14,17,22,.75) 0,rgba(14,17,22,0) 16%);
   -webkit-mask-image:radial-gradient(circle 320px at var(--mx) var(--my),rgba(0,0,0,.22) 0,#000 100%);mask-image:radial-gradient(circle 320px at var(--mx) var(--my),rgba(0,0,0,.22) 0,#000 100%)}
-.open__tc,.open__line{text-shadow:0 0 2px rgba(14,17,22,.9),0 1px 14px rgba(14,17,22,.95)}
-.open__tc{margin:0 0 .6rem;color:var(--flood);font-size:.95rem;animation:fade .6s 1.5s both}
-.open__tc .tc{font-size:1.15rem;margin-right:.4rem}
+.open__role,.open__line{text-shadow:0 0 2px rgba(14,17,22,.9),0 1px 14px rgba(14,17,22,.95)}
+.open__role{margin:0 0 .7rem;color:var(--flood);font-weight:600;font-size:clamp(1rem,1.4vw,1.2rem);animation:fade .6s 1.5s both}
 .name{margin:0 0 1.4rem -.04em;font-weight:900;font-stretch:62%;font-size:clamp(4.4rem,18.5vw,19rem);line-height:.8;text-transform:uppercase;letter-spacing:-.012em}
 .name span{display:block;overflow:hidden;padding-top:.04em}
 .name b{display:block;font-weight:inherit;white-space:nowrap;animation:rise .9s cubic-bezier(.16,.84,.2,1) .55s both,squeeze 1.3s cubic-bezier(.16,.84,.2,1) .55s both}
@@ -172,5 +171,5 @@ section{padding:clamp(4rem,10vw,9rem) var(--pad)}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .sheet i,.name b,.open__tc,.open__line,.open__cta{animation:none}
+  .sheet i,.name b,.open__role,.open__line,.open__cta{animation:none}
 }

@@ -92,20 +92,6 @@
     open.addEventListener("pointerleave", function () { open.style.setProperty("--mx", "-999px"); });
   }
 
-  /* timecode counts up to the total runtime of the work on the site */
-  var total = WORK.reduce(function (a, w) { return a + w.dur; }, 0), tc = $("tc");
-  function showTc(sec) { tc.textContent = "00:" + two(Math.floor(sec / 60)) + ":" + two(Math.floor(sec % 60)) + ":" + two(Math.floor((sec % 1) * 24)); }
-  if (tc) {
-    if (calm) showTc(total); else {
-      var t0 = null, D = 1500, wait = 1500;
-      requestAnimationFrame(function step(t) {
-        if (t0 === null) t0 = t;
-        var p = Math.min(1, Math.max(0, (t - t0 - wait) / D)), e = 1 - Math.pow(1 - p, 3);
-        showTc(total * e); if (p < 1) requestAnimationFrame(step);
-      });
-    }
-  }
-
   /* top bar turns solid after the opening */
   var bar = $("bar");
   function onScroll() { bar.classList.toggle("is-solid", scrollY > innerHeight * 0.7); }
