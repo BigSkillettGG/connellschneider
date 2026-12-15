@@ -170,9 +170,9 @@ section{padding:clamp(4rem,10vw,9rem) var(--pad)}
 .xp ul li{padding-left:.25rem;text-wrap:pretty}
 .xp ul li+li{margin-top:.55rem}
 @media (min-width:68rem){
-  .xp__what{display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);column-gap:clamp(1.8rem,3.6vw,4rem);align-items:start}
+  .xp__what{display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);column-gap:clamp(1.8rem,3.6vw,4rem);align-items:start}
   .xp__role{margin:0}
-  .xp h3{font-size:clamp(1.55rem,2vw,2.1rem)}
+  .xp h3{font-size:clamp(1.45rem,2vw,2.1rem)}
 }
 @media (min-width:860px) and (prefers-reduced-motion:no-preference){
   @supports (animation-timeline:view()){
