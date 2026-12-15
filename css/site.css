@@ -184,6 +184,8 @@ section{padding:clamp(4rem,10vw,9rem) var(--pad)}
 }
 .xp li::marker{color:#dd5264}
 .xp__tags{display:flex;flex-wrap:wrap;gap:.4rem;max-width:none;margin:1rem 0 0}
+.xp__tags b{flex-basis:100%;color:var(--dim);font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.xp__tags+.xp__tags{margin-top:.8rem}
 .xp__tags span{padding:.2rem .55rem;border:1px solid var(--line);border-radius:2px;color:var(--dim);font-size:.82rem;font-weight:600;font-stretch:88%;white-space:nowrap}
 .skills{margin-top:clamp(3rem,6vw,5rem);padding-top:clamp(2.2rem,4vw,3.2rem);border-top:1px solid var(--line)}
 .skills .h3{margin-bottom:1.8rem}
