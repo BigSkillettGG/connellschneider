@@ -13,13 +13,16 @@
   if (calm || !("IntersectionObserver" in window)) {
     rv.forEach(function (el) { el.classList.add("is-in"); });
   } else {
-    var seen = new IntersectionObserver(function (entries) {
+    var arrive = function (entries, watcher) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
-        e.target.classList.add("is-in"); seen.unobserve(e.target);
+        e.target.classList.add("is-in"); watcher.unobserve(e.target);
       });
-    }, { rootMargin: "0px 0px -10% 0px", threshold: .1 });
-    rv.forEach(function (el) { seen.observe(el); });
+    };
+    var seen = new IntersectionObserver(arrive, { rootMargin: "0px 0px -10% 0px", threshold: .1 });
+    // The favorite labels wait until they are well up the screen, so their shimmer is not missed at the bottom edge.
+    var seenLabel = new IntersectionObserver(arrive, { rootMargin: "0px 0px -28% 0px", threshold: .1 });
+    rv.forEach(function (el) { (el.classList.contains("feature__tag") ? seenLabel : seen).observe(el); });
   }
 
   function clock(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ":" + (s < 10 ? "0" : "") + s; }
