@@ -134,6 +134,31 @@
     $("feature-credits").innerHTML = credits(pick, "feature");
   }
 
+  /* The favorite shot: silent, so it plays by itself while it is on screen. It waits for a click
+     when the visitor asks for less motion or to save data, or when the browser blocks autoplay. */
+  var shot = $("shot"), shotVideo = shot && shot.querySelector("video"), shotSeen = false;
+  var shotWanted = !calm && !(navigator.connection && navigator.connection.saveData);
+  function syncShot() {
+    if (!shotVideo) return;
+    if (!shotWanted || !shotSeen || theater.open) { shotVideo.pause(); return; }
+    if (!shotVideo.src) shotVideo.src = "assets/video/walk-of-champions" + (matchMedia("(max-width:640px)").matches ? "-720" : "") + ".mp4";
+    var p = shotVideo.play();
+    if (p && p.catch) p.catch(function (err) { if (err && err.name === "NotAllowedError") shotWanted = false; });
+  }
+  if (shot) {
+    var shotButton = shot.querySelector("button");
+    var paintShot = function () {
+      shot.classList.toggle("is-playing", !shotVideo.paused);
+      shotButton.setAttribute("aria-label", shotVideo.paused ? "Play clip" : "Pause clip");
+    };
+    shotVideo.muted = true;
+    shotVideo.addEventListener("play", paintShot); shotVideo.addEventListener("pause", paintShot);
+    shotButton.addEventListener("click", function () { shotWanted = shotVideo.paused; shotSeen = true; syncShot(); });
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) {
+      shotSeen = e[e.length - 1].isIntersecting; syncShot();
+    }, { threshold: .25 }).observe(shot);
+  }
+
   /* The opening uses a 9 x 8 sheet of 72 handpicked frames, all from footage Connell shot.
      Frame 0 is his chest-bump shot from the SEC opener; it holds its place while the rest trade.
      The first frames are composed for the space above and to the right of the name. */
@@ -345,9 +370,10 @@
     $("tslate").innerHTML = credits(w, "player");
     $("copy").textContent = "Copy link";
     if (!theater.open) theater.showModal();
+    syncShot();
     mount(w, start);
   }
-  function closeWatch() { stop(); current = null; if (theater.open) theater.close(); }
+  function closeWatch() { stop(); current = null; if (theater.open) { theater.close(); syncShot(); } }
   /* open straight from the click (not from the address change), so the browser lets the sound start */
   function show(slug, push, start) {
     if (!bySlug[slug]) return;
