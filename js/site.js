@@ -20,9 +20,16 @@
       });
     };
     var seen = new IntersectionObserver(arrive, { rootMargin: "0px 0px -10% 0px", threshold: .1 });
-    // The favorite labels wait until they are well up the screen, so their shimmer is not missed at the bottom edge.
+    // The favorite labels and section headers wait until they are well up the screen, so their shimmer is not missed at the bottom edge.
     var seenLabel = new IntersectionObserver(arrive, { rootMargin: "0px 0px -28% 0px", threshold: .1 });
-    rv.forEach(function (el) { (el.classList.contains("feature__tag") ? seenLabel : seen).observe(el); });
+    rv.forEach(function (el) { (el.matches(".feature__tag, .h2") ? seenLabel : seen).observe(el); });
+    // On a tall screen the last header may never climb that far, so the bottom of the page brings it in.
+    var foot = document.querySelector(".contact .h2[data-rv]");
+    var atEnd = function () {
+      if (innerHeight + scrollY < document.documentElement.scrollHeight - 60) return;
+      foot.classList.add("is-in"); seenLabel.unobserve(foot); removeEventListener("scroll", atEnd);
+    };
+    if (foot) addEventListener("scroll", atEnd, { passive: true });
   }
 
   function clock(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ":" + (s < 10 ? "0" : "") + s; }
