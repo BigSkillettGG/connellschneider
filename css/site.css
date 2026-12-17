@@ -262,7 +262,7 @@ section{padding:clamp(4rem,10vw,9rem) var(--pad)}
 .about__shots{grid-column:1/-1;display:flex;align-items:flex-start;gap:.5rem;margin-top:clamp(.25rem,1.5vw,1.25rem)}
 .about__shots figure{margin:0;flex:var(--r) 1 0px;min-width:0;aspect-ratio:var(--r);background:var(--ink);border-radius:2px;overflow:hidden}
 .about__shots img{display:block;width:100%;height:100%;object-fit:cover}
-@media (max-width:640px){.about__shots{flex-wrap:wrap}.about__shots figure:last-child{flex-basis:100%;order:-1}}
+@media (max-width:640px){.about__shots{flex-wrap:wrap}.about__shots figure:first-child,.about__shots figure:last-child{flex-basis:100%}}
 .lede{font-size:clamp(1.25rem,2vw,1.6rem);line-height:1.3;font-weight:500;max-width:30ch}
 
 /* contact */
